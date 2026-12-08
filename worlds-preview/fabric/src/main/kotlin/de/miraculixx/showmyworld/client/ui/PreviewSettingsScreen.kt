@@ -84,8 +84,8 @@ class PreviewSettingsScreen(private val onDone: Runnable) : Screen(Component.tra
         ),
     )
 
-    override fun extractRenderState(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTick: Float) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick)
+    override fun extractRenderState(graphics: GuiGraphicsExtractor) {
+        super.extractRenderState(graphics)
         graphics.centeredText(font, title, width / 2, 12, -1)
     }
 

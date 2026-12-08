@@ -182,7 +182,13 @@ object WorldPanorama {
         val fade = fadeMs
         val step = elapsed.coerceIn(0, fade) / fade.toFloat()
         // A folder that failed to load counts as none, or the outgoing panorama would stay up.
-        val want = target?.takeIf { it !in failed }
+        // A capture still being written would read half a PNG, so whatever is up stays until it lands.
+        val busy = pendingCapture?.let(WorldPanoramaTexture::captureDir)
+        val want = when (val wanted = target?.takeIf { it !in failed }) {
+            null -> null
+            busy -> base?.dir ?: incoming?.dir
+            else -> wanted
+        }
 
         val shows = { layer: Layer? -> layer != null && layer.dir == want && layer.revision == revision }
         when {
@@ -241,8 +247,9 @@ object WorldPanorama {
             } catch (e: Exception) {
                 Constants.LOG.warn("Could not read panorama {}: {}", layer.dir, e.message)
                 Minecraft.getInstance().execute {
-                    failed.add(layer.dir)
                     layer.loading = false
+                    if (loadGen != gen) return@execute // a stale read, e.g. one a rewrite overtook
+                    failed.add(layer.dir)
                     if (layer.dir == defaultPick) resetDefault()
                 }
                 return@launch
@@ -252,9 +259,9 @@ object WorldPanorama {
                     contents.close()
                     return@execute
                 }
-                val texture = WorldPanoramaTexture(layer.textureId, layer.dir)
-                Minecraft.getInstance().textureManager.register(layer.textureId, texture)
-                texture.apply(contents) // uploads the cube map and closes the image
+                val textures = Minecraft.getInstance().textureManager
+                textures.registerProvider(layer.textureId, WorldPanoramaTexture(layer.dir, contents))
+                textures.getTexture(layer.textureId) // uploads the cube map and closes the image
                 layer.ready = true
                 layer.loading = false
             }

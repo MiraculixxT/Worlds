@@ -2,6 +2,7 @@ package de.miraculixx.showmyworld.client.ui.panorama
 
 import com.mojang.blaze3d.platform.NativeImage
 import java.io.IOException
+import java.io.RandomAccessFile
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlinx.coroutines.Dispatchers
@@ -9,7 +10,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
-import net.minecraft.client.renderer.texture.CubeMapTexture
+import net.minecraft.client.renderer.texture.CubemapTextureProvider
 import net.minecraft.client.renderer.texture.MipmapStrategy
 import net.minecraft.client.renderer.texture.TextureContents
 import net.minecraft.client.resources.metadata.texture.TextureMetadataSection
@@ -18,10 +19,12 @@ import net.minecraft.server.packs.resources.ResourceManager
 
 /**
  * A cube map read from a world's own `panorama/` folder instead of from a resource pack.
- * Same format like vanilla (panorama_x.png [0-5])
+ * Same format like vanilla (panorama_x.png [0-5]). [preloaded] is handed out by the first upload,
+ * pack reloads read [dir] again.
  */
-class WorldPanoramaTexture(id: Identifier, private val dir: Path) : CubeMapTexture(id) {
-    override fun loadContents(resourceManager: ResourceManager): TextureContents = readContents(dir)
+class WorldPanoramaTexture(private val dir: Path, private var preloaded: TextureContents?) : CubemapTextureProvider() {
+    override fun prepareState(resourceManager: ResourceManager, identifier: Identifier): TextureContents =
+        preloaded?.also { preloaded = null } ?: readContents(dir)
 
     companion object {
         private val FACE_ORDER = intArrayOf(1, 3, 5, 4, 0, 2)
@@ -40,11 +43,25 @@ class WorldPanoramaTexture(id: Identifier, private val dir: Path) : CubeMapTextu
         fun isComplete(dir: Path): Boolean =
             Files.isDirectory(dir) && (0..5).all { Files.isRegularFile(facePath(dir, it)) }
 
-        /** [isComplete] and every face written at or after [since] */
+        /** [isComplete] and every face written at or after [since], and written to its end */
         fun isCompleteSince(dir: Path, since: Long): Boolean =
             isComplete(dir) && (0..5).all {
-                runCatching { Files.getLastModifiedTime(facePath(dir, it)).toMillis() >= since }.getOrDefault(false)
+                val face = facePath(dir, it)
+                runCatching { Files.getLastModifiedTime(face).toMillis() >= since }.getOrDefault(false) && isWritten(face)
             }
+
+        /** The async screenshot writer is done once the file ends in PNG's `IEND` chunk */
+        private fun isWritten(file: Path): Boolean = runCatching {
+            RandomAccessFile(file.toFile(), "r").use { raf ->
+                if (raf.length() < PNG_END.size) return@use false
+                val tail = ByteArray(PNG_END.size)
+                raf.seek(raf.length() - PNG_END.size)
+                raf.readFully(tail)
+                tail.contentEquals(PNG_END)
+            }
+        }.getOrDefault(false)
+
+        private val PNG_END = byteArrayOf(0, 0, 0, 0, 0x49, 0x45, 0x4E, 0x44, 0xAE.toByte(), 0x42, 0x60, 0x82.toByte())
 
         /** "panorama/" > "panorama/screenshots" > null */
         fun resolve(saveDir: Path): Path? {

@@ -136,15 +136,15 @@ class FilterScreen(
         rebuildWidgets()
     }
 
-    override fun extractBackground(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTick: Float) {
-        super.extractBackground(graphics, mouseX, mouseY, partialTick)
+    override fun extractBackground(graphics: GuiGraphicsExtractor) {
+        super.extractBackground(graphics)
         // Soft black panel behind the controls (background pass → sits under the widgets).
         val px = width / 2 - panelW / 2
         graphics.fill(px, panelTop, px + panelW, panelBottom, 0x8D000000.toInt())
     }
 
-    override fun extractRenderState(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTick: Float) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick)
+    override fun extractRenderState(graphics: GuiGraphicsExtractor) {
+        super.extractRenderState(graphics)
         val px = width / 2 - panelW / 2
         val pr = px + panelW
 

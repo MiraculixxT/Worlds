@@ -71,11 +71,9 @@ class SettingsList(
     /** Write whatever is typed into the rows' edit boxes */
     fun commitEdits() = children().forEach { it.commit() }
 
-    override fun extractWidgetRenderState(
-        graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTick: Float,
-    ) {
+    override fun extractWidgetRenderState(graphics: GuiGraphicsExtractor) {
         if (pendingRebuild) rebuild()
-        super.extractWidgetRenderState(graphics, mouseX, mouseY, partialTick)
+        super.extractWidgetRenderState(graphics)
     }
 
     override fun nextFocusPath(event: FocusNavigationEvent): ComponentPath? =
@@ -109,15 +107,13 @@ class SettingsList(
         protected fun drawLabel(graphics: GuiGraphicsExtractor, color: Int = -1) =
             graphics.text(minecraft.font, label, contentX + indent, labelY(), color)
 
-        protected fun extractWidgets(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTick: Float) =
-            widgets().forEach { it.extractRenderState(graphics, mouseX, mouseY, partialTick) }
+        protected fun extractWidgets(graphics: GuiGraphicsExtractor) =
+            widgets().forEach { it.extractRenderState(graphics) }
     }
 
     inner class CategoryRow(val category: SettingsCategory) : Row(category.label, INDENT) {
         private val hit = object : AbstractWidget(0, 0, 0, 0, Component.literal(category.label)) {
-            override fun extractWidgetRenderState(
-                graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTick: Float,
-            ) = Unit
+            override fun extractWidgetRenderState(graphics: GuiGraphicsExtractor) = Unit
 
             override fun updateWidgetNarration(output: NarrationElementOutput) = defaultButtonNarrationText(output)
 
@@ -147,9 +143,7 @@ class SettingsList(
             return true
         }
 
-        override fun extractContent(
-            graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, hovered: Boolean, partialTick: Float,
-        ) {
+        override fun extractContent(graphics: GuiGraphicsExtractor, hovered: Boolean) {
             hit.setRectangle(contentWidth, contentHeight, contentX, contentY)
             if (hovered || hit.isFocused) {
                 graphics.fill(contentX - 2, contentY, contentRight + 2, contentBottom, HOVER_COLOR)
@@ -178,16 +172,14 @@ class SettingsList(
 
         override fun widgets(): List<AbstractWidget> = listOfNotNull(button)
 
-        override fun extractContent(
-            graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, hovered: Boolean, partialTick: Float,
-        ) {
+        override fun extractContent(graphics: GuiGraphicsExtractor, hovered: Boolean) {
             drawLabel(graphics)
             button?.x = contentRight - button.width
             button?.y = widgetY()
             val valueRight = contentRight - (button?.let { it.width + 4 } ?: 0)
             val font = minecraft.font
             graphics.text(font, value, valueRight - font.width(value), labelY(), SUBTEXT_COLOR)
-            extractWidgets(graphics, mouseX, mouseY, partialTick)
+            extractWidgets(graphics)
         }
     }
 
@@ -201,13 +193,11 @@ class SettingsList(
 
         override fun widgets(): List<AbstractWidget> = listOf(button)
 
-        override fun extractContent(
-            graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, hovered: Boolean, partialTick: Float,
-        ) {
+        override fun extractContent(graphics: GuiGraphicsExtractor, hovered: Boolean) {
             drawLabel(graphics)
             button.x = contentRight - button.width
             button.y = widgetY()
-            extractWidgets(graphics, mouseX, mouseY, partialTick)
+            extractWidgets(graphics)
         }
     }
 
@@ -221,13 +211,11 @@ class SettingsList(
 
         override fun widgets(): List<AbstractWidget> = listOf(box)
 
-        override fun extractContent(
-            graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, hovered: Boolean, partialTick: Float,
-        ) {
+        override fun extractContent(graphics: GuiGraphicsExtractor, hovered: Boolean) {
             drawLabel(graphics)
             box.x = contentRight - box.width
             box.y = contentY + (contentHeight - box.height) / 2
-            extractWidgets(graphics, mouseX, mouseY, partialTick)
+            extractWidgets(graphics)
         }
     }
 
@@ -243,13 +231,11 @@ class SettingsList(
 
         override fun widgets(): List<AbstractWidget> = listOf(button)
 
-        override fun extractContent(
-            graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, hovered: Boolean, partialTick: Float,
-        ) {
+        override fun extractContent(graphics: GuiGraphicsExtractor, hovered: Boolean) {
             drawLabel(graphics)
             button.x = contentRight - button.width
             button.y = widgetY()
-            extractWidgets(graphics, mouseX, mouseY, partialTick)
+            extractWidgets(graphics)
         }
     }
 
@@ -272,9 +258,7 @@ class SettingsList(
             return super.keyPressed(event)
         }
 
-        override fun extractContent(
-            graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, hovered: Boolean, partialTick: Float,
-        ) {
+        override fun extractContent(graphics: GuiGraphicsExtractor, hovered: Boolean) {
             drawLabel(graphics)
             var x = contentRight
             fields.asReversed().forEach { field ->
@@ -283,7 +267,7 @@ class SettingsList(
                 field.box.setY(widgetY())
                 x -= FIELD_GAP
             }
-            extractWidgets(graphics, mouseX, mouseY, partialTick)
+            extractWidgets(graphics)
         }
     }
 }

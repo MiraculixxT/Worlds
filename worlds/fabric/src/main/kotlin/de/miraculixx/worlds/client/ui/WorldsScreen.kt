@@ -42,7 +42,7 @@ import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.client.resources.language.I18n
 import net.minecraft.client.gui.components.tabs.Tab as GuiTab
-import net.minecraft.client.renderer.RenderPipelines
+import net.minecraft.client.gui.GuiPipeline
 import net.minecraft.locale.Language
 import net.minecraft.network.chat.ClickEvent
 import net.minecraft.network.chat.CommonComponents
@@ -66,7 +66,7 @@ class WorldsScreen(private val parent: Screen?) : Screen(Component.translatable(
 
     private var tab = Tab.INSTALLED
 
-    private val tabPages = Tab.entries.map { GridLayoutTab(Component.translatable(it.key)) }
+    private val tabPages = Tab.entries.map { GridLayoutTab() }
     private val tabManager = TabManager(
         { addRenderableWidget(it) },
         { removeWidget(it) },
@@ -161,7 +161,7 @@ class WorldsScreen(private val parent: Screen?) : Screen(Component.translatable(
         applyLayout()
 
         tabBar = addRenderableWidget(
-            MenuTabBar.builder(tabManager, width).addTabs(*tabPages.toTypedArray()).build()
+            MenuTabBar.builder(tabManager, width).apply { Tab.entries.forEach { addTab(Component.translatable(it.key), tabPages[it.ordinal]) } }.build()
         )
         tabBar.arrangeElements(width)
 
@@ -189,7 +189,7 @@ class WorldsScreen(private val parent: Screen?) : Screen(Component.translatable(
             Button.builder(Component.empty()) { openUrl(ModUpdate.url) }
                 .bounds(searchX() + searchWidth() + 2, searchY, updateButtonWidth, ROW_H).build()
         )
-        updateButton.visible = updateShown
+        updateButton.isVisible = updateShown
         syncUpdateTooltip()
 
         // Icon-only filter toggle right of the search box; sprite swaps when a filter is active.
@@ -794,9 +794,11 @@ class WorldsScreen(private val parent: Screen?) : Screen(Component.translatable(
 
     private fun openUrl(url: String?) = Links.open(url)
 
-    override fun extractRenderState(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTick: Float) {
+    override fun extractRenderState(graphics: GuiGraphicsExtractor) {
+        val mouseX = graphics.mouseX()
+        val mouseY = graphics.mouseY()
         updateWidgets()
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick)
+        super.extractRenderState(graphics)
 
         val handleColor = when {
             splitDragging -> 0xFFFFFFFF.toInt()
@@ -805,9 +807,9 @@ class WorldsScreen(private val parent: Screen?) : Screen(Component.translatable(
         }
         graphics.fill(handleX(), listTop, handleX() + 1, listBottom, handleColor)
 
-        if (updateButton.visible) {
+        if (updateButton.isVisible) {
             val orbY = updateButton.y + (ROW_H - ORB_SIZE) / 2
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, UPDATE_ORB, updateButton.x + 5, orbY, ORB_SIZE, ORB_SIZE)
+            graphics.blitSprite(GuiPipeline.TEXTURED, UPDATE_ORB, updateButton.x + 5, orbY, ORB_SIZE, ORB_SIZE)
             graphics.text(font, UPDATE_LABEL, updateButton.x + ORB_SIZE + 9, updateButton.y + 6, -1)
         }
 
@@ -834,11 +836,11 @@ class WorldsScreen(private val parent: Screen?) : Screen(Component.translatable(
 
     private fun updateWidgets() {
         val entry = selected
-        sourceButton.visible = tab == Tab.BROWSE
+        sourceButton.isVisible = tab == Tab.BROWSE
         // The startup check can land while the screen is open, so the row re-flows when it does.
         if (ModUpdate.available != updateShown) {
             updateShown = ModUpdate.available
-            updateButton.visible = updateShown
+            updateButton.isVisible = updateShown
             updateButton.width = updateButtonWidth
             syncUpdateTooltip()
             syncWidgets()
@@ -854,12 +856,12 @@ class WorldsScreen(private val parent: Screen?) : Screen(Component.translatable(
             refreshButton.message = Component.translatable("selectServer.refresh")
         }
         val isInstalledEntry = entry?.installedFolder != null
-        primaryButton.visible = entry != null
-        websiteButton.visible = entry != null && !entry.linkUrl().isNullOrBlank()
-        trailerButton.visible = entry != null && !entry.trailerUrl.isNullOrBlank()
-        editButton.visible = isInstalledEntry
-        deleteButton.visible = isInstalledEntry
-        recreateButton.visible = isInstalledEntry
+        primaryButton.isVisible = entry != null
+        websiteButton.isVisible = entry != null && !entry.linkUrl().isNullOrBlank()
+        trailerButton.isVisible = entry != null && !entry.trailerUrl.isNullOrBlank()
+        editButton.isVisible = isInstalledEntry
+        deleteButton.isVisible = isInstalledEntry
+        recreateButton.isVisible = isInstalledEntry
         layoutButtons(isInstalledEntry)
         if (entry != null) {
             val alreadyInstalled = isInstalledEntry || entry.id in installedIds
@@ -886,7 +888,7 @@ class WorldsScreen(private val parent: Screen?) : Screen(Component.translatable(
     private fun layoutButtons(installed: Boolean) {
         separatorX = -1
         if (!installed) {
-            val visible = listOf(primaryButton, websiteButton, trailerButton).filter { it.visible }
+            val visible = listOf(primaryButton, websiteButton, trailerButton).filter { it.isVisible }
             if (visible.isEmpty()) return
             val each = (rightRight - rightLeft - BTN_GAP * (visible.size - 1)) / visible.size
             visible.forEachIndexed { i, button ->
@@ -902,17 +904,17 @@ class WorldsScreen(private val parent: Screen?) : Screen(Component.translatable(
         var x = rightRight
         websiteButton.message = Component.literal(ICON_WEBSITE)
         trailerButton.message = Component.literal(ICON_TRAILER)
-        if (websiteButton.visible) {
+        if (websiteButton.isVisible) {
             x -= ICON_BTN
             place(websiteButton, x, ICON_BTN)
             x -= BTN_GAP
         }
-        if (trailerButton.visible) {
+        if (trailerButton.isVisible) {
             x -= ICON_BTN
             place(trailerButton, x, ICON_BTN)
             x -= BTN_GAP
         }
-        if (websiteButton.visible || trailerButton.visible) {
+        if (websiteButton.isVisible || trailerButton.isVisible) {
             x -= 1
             separatorX = x
             x -= 4
@@ -953,7 +955,7 @@ class WorldsScreen(private val parent: Screen?) : Screen(Component.translatable(
         val icon = MapTextures.get(entry.iconUrl)
         if (icon != null) {
             graphics.blit(
-                RenderPipelines.GUI_TEXTURED, icon.id, rightLeft, listTop, 0f, 0f,
+                GuiPipeline.TEXTURED, icon.id, rightLeft, listTop, 0f, 0f,
                 iconSize, iconSize, icon.width, icon.height, icon.width, icon.height,
             )
         } else {
@@ -973,7 +975,7 @@ class WorldsScreen(private val parent: Screen?) : Screen(Component.translatable(
 
     /** Word-wrap [text] to [width] and keep at most [maxLines], ending the last one with an ellipsis. */
     private fun clampLines(text: String, width: Int, maxLines: Int): List<String> {
-        val lines = font.splitIgnoringLanguage(Component.literal(text), width).map { it.string }
+        val lines = font.splitIgnoringLanguage(Component.literal(text), width).map { it.getString(Int.MAX_VALUE) }
         if (lines.size <= maxLines) return lines
         val kept = lines.take(maxLines).toMutableList()
         var last = kept.last().trimEnd()
@@ -1069,7 +1071,7 @@ class WorldsScreen(private val parent: Screen?) : Screen(Component.translatable(
                 val drawW = width.coerceAtMost(img.width)
                 val drawH = (img.height.toFloat() * drawW / img.width).toInt()
                 graphics.blit(
-                    RenderPipelines.GUI_TEXTURED, img.id, x, y, 0f, 0f,
+                    GuiPipeline.TEXTURED, img.id, x, y, 0f, 0f,
                     drawW, drawH, img.width, img.height, img.width, img.height,
                 )
                 drawH + 4
@@ -1089,14 +1091,14 @@ class WorldsScreen(private val parent: Screen?) : Screen(Component.translatable(
         lines.forEachIndexed { i, line ->
             val ly = y + i * lh
             var cx = x
-            line.visit({ style: Style, segment: String ->
+            line.visitWithoutResult(FormattedText.StyledContentConsumer { style, segment ->
                 val w = font.width(segment)
                 val click = style.clickEvent
                 if (click is ClickEvent.OpenUrl) {
                     linkRects.add(LinkRect(cx, ly - 1, cx + w, ly + font.lineHeight, click.uri().toString()))
                 }
                 cx += w
-                Optional.empty<Unit>()
+                Optional.empty()
             }, Style.EMPTY)
             graphics.text(font, Language.getInstance().getVisualOrder(line), x, ly, color)
         }

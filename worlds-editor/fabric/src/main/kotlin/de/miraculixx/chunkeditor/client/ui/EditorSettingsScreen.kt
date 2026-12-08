@@ -142,8 +142,8 @@ class EditorSettingsScreen(private val parent: Screen?) : Screen(Component.trans
         return "…$cut"
     }
 
-    override fun extractRenderState(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTick: Float) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick)
+    override fun extractRenderState(graphics: GuiGraphicsExtractor) {
+        super.extractRenderState(graphics)
         graphics.centeredText(font, title, width / 2, 12, -1)
         warning?.let { graphics.centeredText(font, it, width / 2, height - 42, -65536) }
     }

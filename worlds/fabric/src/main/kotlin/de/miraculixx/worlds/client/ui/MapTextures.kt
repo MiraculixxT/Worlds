@@ -1,6 +1,7 @@
 package de.miraculixx.worlds.client.ui
 
 import com.mojang.blaze3d.platform.NativeImage
+import de.miraculixx.common.client.ui.GpuImages
 import de.miraculixx.worlds.Constants
 import de.miraculixx.worlds.api.Http
 import java.awt.image.BufferedImage
@@ -13,7 +14,6 @@ import java.util.concurrent.ConcurrentHashMap
 import javax.imageio.ImageIO
 import kotlinx.coroutines.launch
 import net.minecraft.client.Minecraft
-import net.minecraft.client.renderer.texture.DynamicTexture
 import net.minecraft.resources.Identifier
 
 /** A registered, GPU-ready image plus its pixel dimensions. */
@@ -52,8 +52,9 @@ object MapTextures {
                 cache[url] = try {
                     val image = decode(bytes)
                     val id = Identifier.fromNamespaceAndPath(Constants.MOD_ID, "dyn/${hash(url)}")
-                    Minecraft.getInstance().textureManager.register(id, DynamicTexture({ url }, image))
-                    Ready(LoadedImage(id, image.width, image.height))
+                    val loaded = LoadedImage(id, image.width, image.height)
+                    GpuImages.register(id, image)
+                    Ready(loaded)
                 } catch (e: Exception) {
                     Constants.LOG.warn("Image decode failed {}: {}", url, e.message)
                     Failed

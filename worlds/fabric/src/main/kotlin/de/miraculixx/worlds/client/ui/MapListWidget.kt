@@ -7,7 +7,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.ObjectSelectionList
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
-import net.minecraft.client.renderer.RenderPipelines
+import net.minecraft.client.gui.GuiPipeline
 import net.minecraft.client.gui.screens.worldselection.WorldSelectionList
 import net.minecraft.client.resources.language.I18n
 import net.minecraft.client.resources.sounds.SimpleSoundInstance
@@ -94,7 +94,7 @@ class MapListWidget(
         }
 
         private fun activate() {
-            minecraft.soundManager.play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0f))
+            minecraft.soundManager.play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK))
             onActivate(entry)
         }
 
@@ -105,13 +105,9 @@ class MapListWidget(
             mouseX >= contentX && mouseX < contentX + ICON_SIZE &&
                 mouseY >= contentY && mouseY < contentY + ICON_SIZE
 
-        override fun extractContent(
-            graphics: GuiGraphicsExtractor,
-            mouseX: Int,
-            mouseY: Int,
-            hovered: Boolean,
-            partialTick: Float,
-        ) {
+        override fun extractContent(graphics: GuiGraphicsExtractor, hovered: Boolean) {
+            val mouseX = graphics.mouseX()
+            val mouseY = graphics.mouseY()
             val x = contentX
             val y = contentY
             val right = contentRight
@@ -128,7 +124,7 @@ class MapListWidget(
             val icon = MapTextures.get(entry.iconUrl)
             if (icon != null) {
                 graphics.blit(
-                    RenderPipelines.GUI_TEXTURED, icon.id, x, y, 0f, 0f,
+                    GuiPipeline.TEXTURED, icon.id, x, y, 0f, 0f,
                     iconSize, iconSize, icon.width, icon.height, icon.width, icon.height,
                 )
             } else {
@@ -138,7 +134,7 @@ class MapListWidget(
             if (hovered && canPlay()) {
                 graphics.fill(x, y, x + iconSize, y + iconSize, ICON_HOVER_OVERLAY)
                 val sprite = if (overIcon(mouseX, mouseY)) JOIN_HIGHLIGHTED_SPRITE else JOIN_SPRITE
-                graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, x, y, iconSize, iconSize)
+                graphics.blitSprite(GuiPipeline.TEXTURED, sprite, x, y, iconSize, iconSize)
             }
 
             val font = minecraft.font

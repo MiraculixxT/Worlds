@@ -48,7 +48,7 @@ import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.client.resources.language.I18n
 import net.minecraft.client.gui.components.tabs.Tab as GuiTab
-import net.minecraft.client.renderer.RenderPipelines
+import net.minecraft.client.gui.GuiPipeline
 import net.minecraft.network.chat.CommonComponents
 import net.minecraft.network.chat.Component
 import net.minecraft.util.FileUtil
@@ -81,7 +81,7 @@ class WorldEditScreen(
 
     private var tab = Tab.GENERAL
 
-    private val tabPages = Tab.entries.map { GridLayoutTab(Component.translatable(it.key)) }
+    private val tabPages = Tab.entries.map { GridLayoutTab() }
     private val tabManager = TabManager(
         { addRenderableWidget(it) },
         { removeWidget(it) },
@@ -180,7 +180,7 @@ class WorldEditScreen(
         packDeleteHits.clear()
 
         tabBar = addRenderableWidget(
-            MenuTabBar.builder(tabManager, width).addTabs(*tabPages.toTypedArray()).build()
+            MenuTabBar.builder(tabManager, width).apply { Tab.entries.forEach { addTab(Component.translatable(it.key), tabPages[it.ordinal]) } }.build()
         )
         tabBar.arrangeElements(width)
 
@@ -208,8 +208,8 @@ class WorldEditScreen(
         )
         titleBox.setMaxLength(64)
         descBox.setMaxLength(160)
-        titleBox.visible = false
-        descBox.visible = false
+        titleBox.isVisible = false
+        descBox.isVisible = false
 
         var y = cardY + cardH + 14
         val wideW = rowW - ICON_BTN - BTN_GAP
@@ -315,16 +315,16 @@ class WorldEditScreen(
 
     private fun applyTabVisibility() {
         val general = tab == Tab.GENERAL
-        generalWidgets.forEach { it.visible = general }
-        dataPackWidgets.forEach { it.visible = tab == Tab.DATA_PACKS }
-        resourcePackWidgets.forEach { it.visible = tab == Tab.RESOURCE_PACKS }
-        extraWidgets.forEach { it.visible = tab == Tab.EXTRA }
+        generalWidgets.forEach { it.isVisible = general }
+        dataPackWidgets.forEach { it.isVisible = tab == Tab.DATA_PACKS }
+        resourcePackWidgets.forEach { it.isVisible = tab == Tab.RESOURCE_PACKS }
+        extraWidgets.forEach { it.isVisible = tab == Tab.EXTRA }
         syncPackHits()
         // A widget the tab switch just hid must not keep the focus, or its keys still reach it.
         (focused as? AbstractWidget)?.let { if (!it.isActive) focused = null }
         // The two in-place editors only exist while a field is being edited.
-        titleBox.visible = general && editing == Field.TITLE
-        descBox.visible = general && editing == Field.DESCRIPTION
+        titleBox.isVisible = general && editing == Field.TITLE
+        descBox.isVisible = general && editing == Field.DESCRIPTION
         syncCardHits()
     }
 
@@ -435,7 +435,7 @@ class WorldEditScreen(
         editing = field
         val box = boxOf(field)
         box.setValue(if (field == Field.TITLE) levelName else description)
-        box.visible = true
+        box.isVisible = true
         box.moveCursorToEnd(false)
         focused = box
         box.isFocused = true
@@ -448,7 +448,7 @@ class WorldEditScreen(
         val field = editing ?: return
         val box = boxOf(field)
         editing = null
-        box.visible = false
+        box.isVisible = false
         box.isFocused = false
         returnCardFocus(field, box)
     }
@@ -458,7 +458,7 @@ class WorldEditScreen(
         val field = editing ?: return
         val box = boxOf(field)
         editing = null
-        box.visible = false
+        box.isVisible = false
         box.isFocused = false
         returnCardFocus(field, box)
         when (field) {
@@ -809,8 +809,10 @@ class WorldEditScreen(
     // Render Stuff
     //
 
-    override fun extractRenderState(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTick: Float) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick)
+    override fun extractRenderState(graphics: GuiGraphicsExtractor) {
+        val mouseX = graphics.mouseX()
+        val mouseY = graphics.mouseY()
+        super.extractRenderState(graphics)
         when (tab) {
             Tab.GENERAL -> drawCard(graphics, mouseX, mouseY)
             Tab.DATA_PACKS, Tab.RESOURCE_PACKS -> drawPackList(graphics, mouseX, mouseY)
@@ -824,9 +826,7 @@ class WorldEditScreen(
     private inner class PackHit(val index: Int, val delete: Boolean) :
         AbstractWidget(0, 0, 0, 0, Component.empty()) {
 
-        override fun extractWidgetRenderState(
-            graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTick: Float,
-        ) = Unit
+        override fun extractWidgetRenderState(graphics: GuiGraphicsExtractor) = Unit
 
         override fun updateWidgetNarration(output: NarrationElementOutput) = defaultButtonNarrationText(output)
 
@@ -846,8 +846,8 @@ class WorldEditScreen(
             val row = rows.getOrNull(index)?.takeIf { index < shown }
             val rowHit = packRowHits[index]
             val deleteHit = packDeleteHits[index]
-            rowHit.visible = row != null
-            deleteHit.visible = row != null && row.deletable
+            rowHit.isVisible = row != null
+            deleteHit.isVisible = row != null && row.deletable
             if (row == null) return@forEach
             val rect = packRowRect(index)
             val trash = packDeleteRect(index)
@@ -932,9 +932,7 @@ class WorldEditScreen(
             setRectangle(r.x2 - r.x1, r.y2 - r.y1, r.x1, r.y1)
         }
 
-        override fun extractWidgetRenderState(
-            graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTick: Float,
-        ) = Unit
+        override fun extractWidgetRenderState(graphics: GuiGraphicsExtractor) = Unit
 
         override fun updateWidgetNarration(output: NarrationElementOutput) = defaultButtonNarrationText(output)
 
@@ -949,9 +947,9 @@ class WorldEditScreen(
         if (!::titleHit.isInitialized) return
         val general = tab == Tab.GENERAL
         // The open editor replaces the text it sits on, so its hit goes away with it
-        titleHit.sync(general && !titleBox.visible, Component.literal(levelName))
+        titleHit.sync(general && !titleBox.isVisible, Component.literal(levelName))
         val desc = description.ifBlank { I18n.get("worlds.edit.empty_description") }
-        descHit.sync(general && !descBox.visible, Component.literal(desc))
+        descHit.sync(general && !descBox.isVisible, Component.literal(desc))
         pillHit.sync(general, Component.literal(category))
         iconResetHit.sync(general, Component.literal(ICON_RESET))
         iconPickHit.sync(general, Component.literal(ICON_CHANGE))
@@ -973,21 +971,21 @@ class WorldEditScreen(
         val tx = textX()
         val tw = textWidth()
         val point = mouseX.toDouble() to mouseY.toDouble()
-        val hoverTitle = !titleBox.visible && (point in titleRect() || titleHit.isFocused)
-        val hoverDesc = !descBox.visible && (point in descRect() || descHit.isFocused)
+        val hoverTitle = !titleBox.isVisible && (point in titleRect() || titleHit.isFocused)
+        val hoverDesc = !descBox.isVisible && (point in descRect() || descHit.isFocused)
         if (hoverTitle) graphics.fill(tx - 2, cardY + CARD_PAD - 2, tx + tw + 2, cardY + CARD_PAD + TITLE_H, HOVER_COLOR)
         if (hoverDesc) {
             val r = descRect()
             graphics.fill(r.x1 - 2, r.y1 - 2, r.x2 + 2, r.y2, HOVER_COLOR)
         }
 
-        if (!titleBox.visible) {
+        if (!titleBox.isVisible) {
             graphics.text(
                 font, trim(levelName, tw), tx, cardY + CARD_PAD + 2,
                 if (hoverTitle) -1 else 0xFFFFFFFF.toInt(),
             )
         }
-        if (!descBox.visible) {
+        if (!descBox.isVisible) {
             // Both detail lines carry the description; an empty one invites the click instead.
             val lines = if (description.isBlank()) listOf(I18n.get("worlds.edit.empty_description"))
             else clampLines(description, tw, DESC_LINES)
@@ -1011,7 +1009,7 @@ class WorldEditScreen(
         val icon = MapTextures.get(iconKey())
         if (icon != null) {
             graphics.blit(
-                RenderPipelines.GUI_TEXTURED, icon.id, x, y, 0f, 0f,
+                GuiPipeline.TEXTURED, icon.id, x, y, 0f, 0f,
                 iconSize, iconSize, icon.width, icon.height, icon.width, icon.height,
             )
         } else {
@@ -1034,7 +1032,7 @@ class WorldEditScreen(
 
     /** Word-wrap [text] to [width] and keep at most [maxLines], ending the last one with an ellipsis. */
     private fun clampLines(text: String, width: Int, maxLines: Int): List<String> {
-        val lines = font.splitIgnoringLanguage(Component.literal(text), width).map { it.string }
+        val lines = font.splitIgnoringLanguage(Component.literal(text), width).map { it.getString(Int.MAX_VALUE) }
         if (lines.size <= maxLines) return lines
         val kept = lines.take(maxLines).toMutableList()
         var last = kept.last().trimEnd()
@@ -1088,11 +1086,11 @@ class WorldEditScreen(
                 if (overResetIcon(event.x(), event.y())) resetIcon() else pickIcon()
                 return true
             }
-            if (!titleBox.visible && point in titleRect()) {
+            if (!titleBox.isVisible && point in titleRect()) {
                 beginEdit(Field.TITLE)
                 return true
             }
-            if (!descBox.visible && point in descRect()) {
+            if (!descBox.isVisible && point in descRect()) {
                 beginEdit(Field.DESCRIPTION)
                 return true
             }

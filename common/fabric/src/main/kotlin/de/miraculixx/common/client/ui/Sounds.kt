@@ -9,5 +9,5 @@ import net.minecraft.sounds.SoundEvents
  * play it themselves.
  */
 fun clickSound() {
-    Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0f))
+    Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK))
 }

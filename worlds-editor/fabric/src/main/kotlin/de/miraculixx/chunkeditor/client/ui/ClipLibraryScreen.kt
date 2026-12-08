@@ -142,13 +142,13 @@ internal class ClipNameScreen(
         swallowChars = false
     }
 
-    override fun extractBackground(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTick: Float) {
-        super.extractBackground(graphics, mouseX, mouseY, partialTick)
+    override fun extractBackground(graphics: GuiGraphicsExtractor) {
+        super.extractBackground(graphics)
         drawBox(graphics, width / 2 - panelW / 2, panelTop, width / 2 + panelW / 2, panelBottom)
     }
 
-    override fun extractRenderState(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTick: Float) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick)
+    override fun extractRenderState(graphics: GuiGraphicsExtractor) {
+        super.extractRenderState(graphics)
         graphics.text(font, title.copy().withStyle { it.withBold(true) }, width / 2 - panelW / 2 + 10, panelTop + 9, -1)
     }
 
@@ -177,7 +177,7 @@ internal class ClipLibraryScreen(
 
     private var tab = Tab.CLIPS
     private val pages = if (onPickSelection == null) listOf(Tab.CLIPS) else Tab.entries
-    private val tabPages = pages.map { GridLayoutTab(Component.translatable(it.key)) }
+    private val tabPages = pages.map { GridLayoutTab() }
     private val tabManager = TabManager(
         { addRenderableWidget(it) },
         { removeWidget(it) },
@@ -198,7 +198,7 @@ internal class ClipLibraryScreen(
 
     override fun init() {
         tabBar = addRenderableWidget(
-            MenuTabBar.builder(tabManager, width).addTabs(*tabPages.toTypedArray()).build()
+            MenuTabBar.builder(tabManager, width).apply { pages.forEachIndexed { i, it -> addTab(Component.translatable(it.key), tabPages[i]) } }.build()
         )
         tabBar.arrangeElements(width)
         tabBar.selectTab(tab.ordinal, false)
@@ -323,8 +323,8 @@ internal class ClipLibraryScreen(
         Blaze3D.openPath(dir)
     }
 
-    override fun extractRenderState(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTick: Float) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick)
+    override fun extractRenderState(graphics: GuiGraphicsExtractor) {
+        super.extractRenderState(graphics)
         val empty = if (tab == Tab.CLIPS) clips.isEmpty() else selections.isEmpty()
         if (loading || empty) {
             val key = when {
@@ -383,13 +383,7 @@ internal class ClipLibraryScreen(
                 return true
             }
 
-            override fun extractContent(
-                graphics: GuiGraphicsExtractor,
-                mouseX: Int,
-                mouseY: Int,
-                hovered: Boolean,
-                partialTick: Float,
-            ) {
+            override fun extractContent(graphics: GuiGraphicsExtractor, hovered: Boolean) {
                 if (this@LibraryList.selected === this) {
                     graphics.fill(contentX - 2, contentY - 2, contentRight + 2, contentBottom + 2, SELECTED_COLOR)
                 } else if (hovered) {

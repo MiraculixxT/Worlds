@@ -53,8 +53,8 @@ class MissingModsScreen(
     /** First row y — below the two-line header. */
     private fun listTop(): Int = 56
 
-    override fun extractRenderState(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTick: Float) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick)
+    override fun extractRenderState(graphics: GuiGraphicsExtractor) {
+        super.extractRenderState(graphics)
         graphics.centeredText(
             font, Component.translatable("worlds.missing_mods.title").withStyle { it.withBold(true) },
             width / 2, 18, 0xFFFF6B6B.toInt(),

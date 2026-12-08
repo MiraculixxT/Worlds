@@ -118,8 +118,8 @@ internal class JobQueueScreen(
         )
     }
 
-    override fun extractRenderState(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTick: Float) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick)
+    override fun extractRenderState(graphics: GuiGraphicsExtractor) {
+        super.extractRenderState(graphics)
         graphics.text(font, title.copy().withStyle { it.withBold(true) }, MARGIN, 12, -1)
         graphics.text(font, I18n.get("chunkeditor.jobs.hint"), MARGIN, 24, SUBTEXT_COLOR)
         val message = when {
@@ -176,13 +176,7 @@ internal class JobQueueScreen(
                 return true
             }
 
-            override fun extractContent(
-                graphics: GuiGraphicsExtractor,
-                mouseX: Int,
-                mouseY: Int,
-                hovered: Boolean,
-                partialTick: Float,
-            ) {
+            override fun extractContent(graphics: GuiGraphicsExtractor, hovered: Boolean) {
                 if (this@JobList.selected === this) {
                     graphics.fill(contentX - 2, contentY - 2, contentRight + 2, contentBottom + 2, SELECTED_COLOR)
                 } else if (hovered) {

@@ -51,8 +51,8 @@ class BackupActionScreen(
 
     private fun proceed(backup: Boolean) = onProceed(backup, eraseCache?.selected() == true)
 
-    override fun extractRenderState(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTick: Float) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick)
+    override fun extractRenderState(graphics: GuiGraphicsExtractor) {
+        super.extractRenderState(graphics)
         graphics.centeredText(font, title, width / 2, 50, -1)
         message.visitLines(TextAlignment.CENTER, width / 2, 70, LINE_H, graphics.textRenderer())
     }

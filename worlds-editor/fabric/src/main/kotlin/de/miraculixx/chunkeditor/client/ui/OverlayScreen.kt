@@ -108,13 +108,15 @@ internal class OverlayScreen(
         onApply(OverlaySettings(selected, path.trim(), block.trim(), min, max))
     }
 
-    override fun extractBackground(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTick: Float) {
-        super.extractBackground(graphics, mouseX, mouseY, partialTick)
+    override fun extractBackground(graphics: GuiGraphicsExtractor) {
+        super.extractBackground(graphics)
         drawBox(graphics, width / 2 - PANEL_W / 2, panelTop, width / 2 + PANEL_W / 2, panelBottom)
     }
 
-    override fun extractRenderState(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTick: Float) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick)
+    override fun extractRenderState(graphics: GuiGraphicsExtractor) {
+        val mouseX = graphics.mouseX()
+        val mouseY = graphics.mouseY()
+        super.extractRenderState(graphics)
         val left = width / 2 - PANEL_W / 2
         val right = width / 2 + PANEL_W / 2
         graphics.text(font, title.copy().withStyle { it.withBold(true) }, left + PAD, panelTop + 9, -1)

@@ -1,6 +1,7 @@
 package de.miraculixx.showmyworld.client.ui.panorama
 
 import com.mojang.blaze3d.ProjectionType
+import com.mojang.blaze3d.pipeline.RenderPipeline
 import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.blaze3d.vertex.BufferBuilder
 import com.mojang.blaze3d.vertex.ByteBufferBuilder
@@ -9,13 +10,12 @@ import com.mojang.renderpearl.api.buffers.GpuBuffer
 import com.mojang.renderpearl.api.pipeline.BlendFunction
 import com.mojang.renderpearl.api.pipeline.ColorTargetState
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology
-import com.mojang.renderpearl.api.pipeline.RenderPipeline
 import de.miraculixx.showmyworld.Constants
 import java.util.Optional
-import java.util.OptionalDouble
 import net.minecraft.client.Minecraft
 import net.minecraft.client.renderer.BindGroupLayouts
 import net.minecraft.client.renderer.Projection
+import net.minecraft.client.renderer.RenderPassLayouts
 import net.minecraft.client.renderer.ProjectionMatrixBuffer
 import net.minecraft.resources.Identifier
 import org.joml.Matrix4f
@@ -48,22 +48,15 @@ class WorldCubeMap : AutoCloseable {
             .writeTransform(Matrix4f(modelViewStack), Vector4f(1f, 1f, 1f, alpha))
         modelViewStack.popMatrix()
 
-        val encoder = RenderSystem.getDevice().createCommandEncoder()
-        val label = { "Worlds panorama" }
-        val depth = mainRenderTarget.depthTextureView
-        // The pipeline declares no depth state, so the attachment is only along for the ride.
-        val pass = if (depth != null) {
-            encoder.createRenderPass(label, colorTexture, Optional.empty(), depth, OptionalDouble.empty())
-        } else {
-            encoder.createRenderPass(label, colorTexture, Optional.empty())
-        }
+        val pass = RenderSystem.getDevice().createCommandEncoder()
+            .createRenderPass({ "Worlds panorama" }, RenderPassLayouts.COLOR_ONLY, colorTexture, Optional.empty())
         pass.use { renderPass ->
-            renderPass.setPipeline(RenderSystem.getCompiledPipeline(PIPELINE))
+            renderPass.setPipeline(RenderSystem.getCompiledPipeline(PIPELINE, renderPass.activeSubpass()))
             RenderSystem.bindDefaultUniforms(renderPass)
             renderPass.setVertexBuffer(0, vertexBuffer.slice())
             renderPass.setIndexBuffer(indexBuffer, indices.type())
             renderPass.setUniform("DynamicTransforms", dynamicTransforms)
-            renderPass.setUniform("Sampler0", texture.textureView, texture.sampler)
+            renderPass.setUniform("Sampler0", texture.textureView(), texture.sampler())
             renderPass.drawIndexed(36, 1, 0, 0, 0)
         }
     }

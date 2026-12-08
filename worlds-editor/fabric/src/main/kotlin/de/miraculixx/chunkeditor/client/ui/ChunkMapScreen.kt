@@ -30,6 +30,7 @@ import de.miraculixx.chunkeditor.data.WorldDimension
 import net.minecraft.locale.Language
 import de.miraculixx.common.client.ui.BackupActionScreen
 import de.miraculixx.common.client.ui.Dropdown
+import de.miraculixx.common.client.ui.GpuImages
 import de.miraculixx.common.client.ui.IconButton
 import de.miraculixx.common.client.ui.MenuDropdown
 import de.miraculixx.common.client.ui.MenuEntry
@@ -57,9 +58,8 @@ import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.worldselection.EditWorldScreen
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
-import net.minecraft.client.renderer.RenderPipelines
+import net.minecraft.client.gui.GuiPipeline
 import net.minecraft.client.resources.language.I18n
-import net.minecraft.client.renderer.texture.DynamicTexture
 import net.minecraft.core.BlockPos
 import net.minecraft.network.chat.CommonComponents
 import net.minecraft.network.chat.Component
@@ -778,7 +778,7 @@ internal class ChunkMapScreen(
     }
 
     private fun releasePasteTexture() {
-        pasteTexture?.let { minecraft.textureManager.release(it) }
+        pasteTexture?.let { GpuImages.release(it) }
         pasteTexture = null
     }
 
@@ -1378,8 +1378,10 @@ internal class ChunkMapScreen(
     // Render
     //
 
-    override fun extractRenderState(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTick: Float) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick)
+    override fun extractRenderState(graphics: GuiGraphicsExtractor) {
+        val mouseX = graphics.mouseX()
+        val mouseY = graphics.mouseY()
+        super.extractRenderState(graphics)
         val left = mapLeft()
         val top = mapTop()
         val right = mapRight()
@@ -1497,7 +1499,7 @@ internal class ChunkMapScreen(
     }
 
     private fun blit(graphics: GuiGraphicsExtractor, id: Identifier, x: Int, y: Int, w: Int, h: Int, size: Int) =
-        graphics.blit(RenderPipelines.GUI_TEXTURED, id, x, y, 0f, 0f, w, h, size, size, size, size)
+        graphics.blit(GuiPipeline.TEXTURED, id, x, y, 0f, 0f, w, h, size, size, size, size)
 
     private fun drawGrid(graphics: GuiGraphicsExtractor, visible: List<RegionIndex>) {
         val left = mapLeft() + 1
@@ -1611,7 +1613,7 @@ internal class ChunkMapScreen(
         val y2 = screenY((origin.z + pasteBounds[3] + 1) * 16.0).roundToInt()
         pasteTexture?.let {
             if (x2 > x && y2 > y) {
-                graphics.blit(RenderPipelines.GUI_TEXTURED, it, x, y, 0f, 0f, x2 - x, y2 - y, pasteW, pasteH, pasteW, pasteH)
+                graphics.blit(GuiPipeline.TEXTURED, it, x, y, 0f, 0f, x2 - x, y2 - y, pasteW, pasteH, pasteW, pasteH)
             }
         }
         graphics.fill(x, y, x2, y + 1, REGION_LINE_COLOR)
@@ -2049,7 +2051,7 @@ internal class ChunkMapScreen(
                 if (registry == null && !tintsDone) retainPixels(pendingTerrain, staleTerrain, regionKey, rendered)
                 if (rendered.unreadable.isNotEmpty()) {
                     unreadable.addAll(rendered.unreadable)
-                    presence.remove(regionKey)?.let { minecraft.textureManager.release(it) }
+                    presence.remove(regionKey)?.let { GpuImages.release(it) }
                 }
             }
         }
@@ -2080,7 +2082,7 @@ internal class ChunkMapScreen(
                 if (registry == null && !tintsDone) retainPixels(pendingCoarse, staleCoarse, regionKey, rendered)
                 if (rendered.unreadable.isNotEmpty()) {
                     unreadable.addAll(rendered.unreadable)
-                    presence.remove(regionKey)?.let { minecraft.textureManager.release(it) }
+                    presence.remove(regionKey)?.let { GpuImages.release(it) }
                 }
             }
         }
@@ -2119,8 +2121,8 @@ internal class ChunkMapScreen(
      * If the cache overflowed, drop the overflow forcing a rerender.
      */
     private fun applyPendingTints() {
-        staleTerrain.forEach { terrain.remove(it)?.let { id -> minecraft.textureManager.release(id) } }
-        staleCoarse.forEach { coarse.remove(it)?.let { id -> minecraft.textureManager.release(id) } }
+        staleTerrain.forEach { terrain.remove(it)?.let { id -> GpuImages.release(id) } }
+        staleCoarse.forEach { coarse.remove(it)?.let { id -> GpuImages.release(id) } }
         staleTerrain.clear()
         staleCoarse.clear()
         val registry = biomes
@@ -2149,14 +2151,14 @@ internal class ChunkMapScreen(
                 image.close()
                 return@forEach
             }
-            minecraft.textureManager.release(id)
+            GpuImages.release(id)
             cache[regionKey] = register("chunkmap/$kind/${(regionKey shr 32).toInt()}_${regionKey.toInt()}", image)
         }
     }
 
     private fun register(path: String, image: NativeImage): Identifier {
         val id = Identifier.fromNamespaceAndPath(Constants.MOD_ID, path)
-        minecraft.textureManager.register(id, DynamicTexture({ path }, image))
+        GpuImages.register(id, image)
         return id
     }
 
@@ -2180,13 +2182,13 @@ internal class ChunkMapScreen(
     ) : LinkedHashMap<Long, Identifier>(16, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Long, Identifier>): Boolean {
             if (size <= cap) return false
-            minecraft.textureManager.release(eldest.value)
+            GpuImages.release(eldest.value)
             dropPending(pending, eldest.key)
             return true
         }
 
         fun releaseAll() {
-            values.forEach { minecraft.textureManager.release(it) }
+            values.forEach { GpuImages.release(it) }
             clear()
             pending?.let { map ->
                 map.values.forEach { pendingBytes -= it.bytes }
@@ -2583,13 +2585,13 @@ internal class ChunkTrimScreen(
         ))
     )
 
-    override fun extractBackground(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTick: Float) {
-        super.extractBackground(graphics, mouseX, mouseY, partialTick)
+    override fun extractBackground(graphics: GuiGraphicsExtractor) {
+        super.extractBackground(graphics)
         drawBox(graphics, width / 2 - panelW / 2, panelTop, width / 2 + panelW / 2, panelBottom)
     }
 
-    override fun extractRenderState(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTick: Float) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick)
+    override fun extractRenderState(graphics: GuiGraphicsExtractor) {
+        super.extractRenderState(graphics)
         graphics.text(
             font, Component.translatable("chunkeditor.trim.title").withStyle { it.withBold(true) },
             width / 2 - panelW / 2 + 10, panelTop + 9, -1,

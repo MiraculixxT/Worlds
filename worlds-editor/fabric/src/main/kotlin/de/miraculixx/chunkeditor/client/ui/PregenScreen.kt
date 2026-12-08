@@ -101,13 +101,13 @@ internal class PregenScreen(
         if (mode == PregenMode.FIT) onGenerate(plan.fitTask, false) else onGenerate(plan.exactTask, true)
     }
 
-    override fun extractBackground(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTick: Float) {
-        super.extractBackground(graphics, mouseX, mouseY, partialTick)
+    override fun extractBackground(graphics: GuiGraphicsExtractor) {
+        super.extractBackground(graphics)
         drawBox(graphics, width / 2 - panelW / 2, panelTop, width / 2 + panelW / 2, panelBottom)
     }
 
-    override fun extractRenderState(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTick: Float) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick)
+    override fun extractRenderState(graphics: GuiGraphicsExtractor) {
+        super.extractRenderState(graphics)
         val left = width / 2 - panelW / 2 + 10
         graphics.text(
             font, Component.translatable("chunkeditor.pregen.title").withStyle { it.withBold(true) },

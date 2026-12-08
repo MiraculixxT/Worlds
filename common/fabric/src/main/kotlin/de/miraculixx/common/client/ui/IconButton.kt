@@ -4,7 +4,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.AbstractButton
 import net.minecraft.client.gui.narration.NarrationElementOutput
 import net.minecraft.client.input.InputWithModifiers
-import net.minecraft.client.renderer.RenderPipelines
+import net.minecraft.client.gui.GuiPipeline
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.Identifier
 
@@ -30,10 +30,10 @@ class IconButton(
 
     override fun updateWidgetNarration(output: NarrationElementOutput) = defaultButtonNarrationText(output)
 
-    override fun extractContents(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTick: Float) {
+    override fun extractContents(graphics: GuiGraphicsExtractor) {
         if (drawBackground) extractDefaultSprite(graphics)
         graphics.blitSprite(
-            RenderPipelines.GUI_TEXTURED, sprite(),
+            GuiPipeline.TEXTURED, sprite(),
             x + (width - ICON) / 2, y + (height - ICON) / 2, ICON, ICON,
         )
     }
